@@ -1,6 +1,7 @@
 import { createInterface } from "node:readline";
 import { commandExit } from "./commands/command_exit.js";
 import { getCommands } from "./commands.js";
+import { State } from "./state.js";
 
 
 export function cleanInput(input: string): string[] {
@@ -10,32 +11,24 @@ export function cleanInput(input: string): string[] {
     return cleanedInput;
 }
 
-export function startREPL() {
-    const rl = createInterface({
-        input: process.stdin,
-        output: process.stdout,
-        prompt: "Pokedex >"
-    });
+export function startREPL(state: State) {
 
-    rl.prompt();
+    state.rl.prompt();
 
-    rl.on("line", line => {
+    state.rl.on("line", line => {
         const input: string[] = cleanInput(line);
         if (input.length === 0) {
-            rl.prompt();
+            state.rl.prompt();
             return;
         }
 
         // Get command from input
         const command = input[0]
 
-        // Get registry of commands
-        const registry = getCommands();
-
         // Verify if command exist and handle call to it
-        if (command in registry) {
+        if (command in state.registry) {
             try {
-                registry[command].callback(registry);
+                state.registry[command].callback(state);
             } catch (err: unknown) {
                 if (err instanceof Error) {
                     console.log(err.message);
@@ -49,7 +42,7 @@ export function startREPL() {
             console.log("Unknown command");
         }
 
-        rl.prompt();
+        state.rl.prompt();
     })
 
 }

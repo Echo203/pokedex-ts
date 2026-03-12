@@ -1,11 +1,11 @@
-import { off } from "cluster";
-import type { CLICommand } from "src/commands.js";
+import type { CLICommand, State } from "src/state.js";
+
 
 const helpMessageStarter = "Welcome to the Pokedex!\nUsage:\n\n";
 
-export function commandHelp(registry: Record<string, CLICommand>): void {
+export function commandHelp(state: State): void {
     let finalHelpMessage = helpMessageStarter;
-    for (const [key, value] of Object.entries(registry)) {
+    for (const [key, value] of Object.entries(state.registry)) {
         finalHelpMessage += `${value.name}: ${value.description}\n`;
     }
 
