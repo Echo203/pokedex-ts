@@ -1,4 +1,7 @@
 import { createInterface } from "node:readline";
+import { commandExit } from "./commands/command_exit.js";
+import { getCommands } from "./commands.js";
+
 
 export function cleanInput(input: string): string[] {
     const tokens = input.trim().split(" ");
@@ -22,7 +25,31 @@ export function startREPL() {
             rl.prompt();
             return;
         }
-        console.log(`Your command was: ${input[0]}`);
+
+        // Get command from input
+        const command = input[0]
+
+        // Get registry of commands
+        const registry = getCommands();
+
+        // Verify if command exist and handle call to it
+        if (command in registry) {
+            try {
+                registry[command].callback(registry);
+            } catch (err: unknown) {
+                if (err instanceof Error) {
+                    console.log(err.message);
+                }
+                else {
+                    console.log(err)
+                }
+            }
+        }
+        else {
+            console.log("Unknown command");
+        }
+
         rl.prompt();
     })
+
 }
