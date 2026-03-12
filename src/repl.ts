@@ -11,11 +11,11 @@ export function cleanInput(input: string): string[] {
     return cleanedInput;
 }
 
-export function startREPL(state: State) {
+export async function startREPL(state: State) {
 
     state.rl.prompt();
 
-    state.rl.on("line", line => {
+    state.rl.on("line", async line => {
         const input: string[] = cleanInput(line);
         if (input.length === 0) {
             state.rl.prompt();
@@ -28,7 +28,7 @@ export function startREPL(state: State) {
         // Verify if command exist and handle call to it
         if (command in state.registry) {
             try {
-                state.registry[command].callback(state);
+                await state.registry[command].callback(state);
             } catch (err: unknown) {
                 if (err instanceof Error) {
                     console.log(err.message);

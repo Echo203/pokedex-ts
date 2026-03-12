@@ -1,6 +1,6 @@
 import { State } from "src/state.js";
 
-export function commandExit(state: State): void {
+export async function commandExit(state: State): Promise<void> {
     console.log("Closing the Pokedex... Goodbye!");
     process.exit(0);
 }
