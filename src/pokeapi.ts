@@ -59,6 +59,7 @@ export class PokeAPI {
             }
 
             const resObj: Location = await res.json();
+            this.#cache.add(url, resObj);
             return resObj;
         } catch (e) {
             throw new Error(`Error fetching location '${locationName}': ${(e as Error).message}`)
@@ -68,6 +69,12 @@ export class PokeAPI {
     async fetchPokemon(pokemonName: string): Promise<PokemonDetails> {
         const url = `${PokeAPI.baseURL}/pokemon/${pokemonName}`;
 
+        const cached = this.#cache.get<PokemonDetails>(url);
+
+        if (cached) {
+            return cached;
+        }
+
         try {
             const res = await fetch(url);
 
@@ -76,6 +83,7 @@ export class PokeAPI {
             }
 
             const resObj: PokemonDetails = await res.json();
+            this.#cache.add(url, resObj);
             return resObj;
         } catch (e) {
             throw new Error(`Error fetching: '${pokemonName}': ${(e as Error).message}`)
