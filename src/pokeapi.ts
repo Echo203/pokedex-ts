@@ -1,24 +1,58 @@
+import { Cache } from "./pokecache.js";
+import type { CacheEntry } from "./pokecache.js";
+
 export class PokeAPI {
     private static readonly baseURL = "https://pokeapi.co/api/v2";
+    #cache = new Cache(600_000);
     // https://pokeapi.co/api/v2/location-area/{id or name}/
 
     constructor() { }
 
     async fetchLocations(pageURL?: string): Promise<ShallowLocations> {
-        if (!pageURL) {
-            pageURL = "https://pokeapi.co/api/v2/location-area";
+        const url = pageURL || `${PokeAPI.baseURL}/location-area`
+
+        if (!this.#cache.get(url)) {
+            console.log("Fetching")
+            try {
+                // Fetch data
+                const res = await fetch(url);
+
+                if (!res.ok) {
+                    throw new Error(`${res.status} ${res.statusText}`);
+                }
+                const resObj = await res.json() as ShallowLocations;
+
+                // Add to cache
+                const cacheData: CacheEntry<ShallowLocations> = {
+                    createdAt: Date.now(),
+                    val: resObj,
+                }
+
+                this.#cache.add(url, cacheData);
+                console.log(resObj.previous)
+                return resObj;
+            } catch (e) {
+                throw new Error(`Error fetching locations: ${(e as Error).message}`);
+            }
         }
-
-        const res = await fetch(pageURL);
-        const resObj = await res.json();
-        return resObj;
-
+        console.log("From cache")
+        return this.#cache.get(url)?.val as ShallowLocations;
     }
 
     async fetchLocation(locationName: string): Promise<Location> {
-        const res = await fetch(`${PokeAPI.baseURL}/${locationName}`);
-        const resObj = await res.json();
-        return resObj;
+        try {
+            const url = `${PokeAPI.baseURL}/location-area/${locationName}`
+            const res = await fetch(url);
+
+            if (!res.ok) {
+                throw new Error(`${res.status} ${res.statusText}`);
+            }
+
+            const resObj: Location = await res.json();
+            return resObj;
+        } catch (e) {
+            throw new Error(`Error fetching location '${locationName}': ${(e as Error).message}`)
+        }
     }
 }
 
