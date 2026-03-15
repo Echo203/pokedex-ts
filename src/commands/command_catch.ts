@@ -1,7 +1,6 @@
 import type { State } from "src/state.js";
 
 export async function commandCatch(state: State, pokemon: string): Promise<void> {
-    // return new Promise((resolve) => resolve())
     if (!pokemon) {
         throw new Error("You need to provide the name of a pokemon");
     }
