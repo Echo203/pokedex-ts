@@ -22,13 +22,13 @@ export async function startREPL(state: State) {
             return;
         }
 
-        // Get command from input
-        const command = input[0]
+        // Get  and arguments from input
+        const [command, ...args] = input;
 
         // Verify if command exist and handle call to it
         if (command in state.registry) {
             try {
-                await state.registry[command].callback(state);
+                await state.registry[command].callback(state, args[0]);
             } catch (err: unknown) {
                 if (err instanceof Error) {
                     console.log(err.message);
