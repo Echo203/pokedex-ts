@@ -15,13 +15,18 @@ export class Cache {
         this.#startReapLoop();
     }
 
-    add<T>(key: string, val: CacheEntry<T>): void {
-        this.#cache.set(key, val);
+    add<T>(key: string, val: any): void {
+        const data: CacheEntry<T> = {
+            val: val,
+            createdAt: Date.now()
+        }
+        this.#cache.set(key, data);
     }
 
-    get<T>(key: string): CacheEntry<T> | undefined {
-        if (this.#cache.has(key)) {
-            return this.#cache.get(key);
+    get<T>(key: string): T | undefined {
+        const data = this.#cache.get(key);
+        if (data !== undefined) {
+            return data.val as T;
         }
         return undefined;
     }
@@ -29,20 +34,23 @@ export class Cache {
     // Check cache entries and their age
     // Clear aged ones
     #reap() {
+        const now = Date.now();
         for (const [key, val] of this.#cache) {
-            if (val.createdAt < Date.now() - this.#interval) {
+            if (val.createdAt < now - this.#interval) {
                 this.#cache.delete(key);
             }
         }
     }
 
     #startReapLoop() {
-        const intervalId = setInterval(this.#reap, this.#interval);
+        const intervalId = setInterval(() => this.#reap(), this.#interval);
         this.#reapIntervalId = intervalId;
     }
 
     stopReapLoop() {
-        clearInterval(this.#reapIntervalId);
-        this.#reapIntervalId = undefined;
+        if (this.#reapIntervalId) {
+            clearInterval(this.#reapIntervalId);
+            this.#reapIntervalId = undefined;
+        }
     }
 }

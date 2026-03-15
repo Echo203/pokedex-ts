@@ -3,45 +3,55 @@ import type { CacheEntry } from "./pokecache.js";
 
 export class PokeAPI {
     private static readonly baseURL = "https://pokeapi.co/api/v2";
-    #cache = new Cache(600_000);
+    #cache: Cache
     // https://pokeapi.co/api/v2/location-area/{id or name}/
 
-    constructor() { }
+    constructor() {
+        this.#cache = new Cache(600_000);
+    }
+
+    closeCache() {
+        this.#cache.stopReapLoop()
+    }
 
     async fetchLocations(pageURL?: string): Promise<ShallowLocations> {
         const url = pageURL || `${PokeAPI.baseURL}/location-area`
 
-        if (!this.#cache.get(url)) {
-            console.log("Fetching")
-            try {
-                // Fetch data
-                const res = await fetch(url);
+        const cached = this.#cache.get<ShallowLocations>(url);
 
-                if (!res.ok) {
-                    throw new Error(`${res.status} ${res.statusText}`);
-                }
-                const resObj = await res.json() as ShallowLocations;
-
-                // Add to cache
-                const cacheData: CacheEntry<ShallowLocations> = {
-                    createdAt: Date.now(),
-                    val: resObj,
-                }
-
-                this.#cache.add(url, cacheData);
-                console.log(resObj.previous)
-                return resObj;
-            } catch (e) {
-                throw new Error(`Error fetching locations: ${(e as Error).message}`);
-            }
+        if (cached) {
+            return cached;
         }
-        console.log("From cache")
-        return this.#cache.get(url)?.val as ShallowLocations;
+
+        try {
+            // Fetch data
+            const res = await fetch(url);
+
+            if (!res.ok) {
+                throw new Error(`${res.status} ${res.statusText}`);
+            }
+            const resObj = await res.json() as ShallowLocations;
+
+            // Add to cache
+            this.#cache.add(url, resObj);
+            return resObj;
+
+        } catch (e) {
+            throw new Error(`Error fetching locations: ${(e as Error).message}`);
+        }
+
     }
 
     async fetchLocation(locationName: string): Promise<Location> {
+        const url = `${PokeAPI.baseURL}/location-area/${locationName}`
+
+        const cached = this.#cache.get<Location>(url);
+
+        if (cached) {
+            return cached;
+        }
+
         try {
-            const url = `${PokeAPI.baseURL}/location-area/${locationName}`
             const res = await fetch(url);
 
             if (!res.ok) {
